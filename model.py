@@ -1,14 +1,13 @@
-"""GlucoTwin - jumeau numérique de la glycémie.
+"""GlucoTwin - digital glucose twin.
 
-Modèle minimal de Bergman (glucose / insuline) étendu avec :
-  - l'absorption des glucides d'un repas (courbe gamma),
-  - l'effet d'une marche (captation de glucose indépendante de l'insuline),
-  - l'effet du manque de sommeil (baisse de la sensibilité à l'insuline).
+The minimal Bergman glucose/insulin model extended with meal carbohydrate
+absorption (gamma curve), insulin-independent glucose uptake during walking,
+and reduced insulin sensitivity after short sleep.
 
-ATTENTION : outil éducatif. Ce n'est PAS un dispositif médical et les
-paramètres sont illustratifs, pas cliniques.
+Educational tool only. This is not a medical device. Parameters are illustrative
+and have no clinical validation.
 
-Unités : temps en minutes depuis minuit, glycémie G en mg/dL, insuline I en uU/mL.
+Units: time in minutes since midnight, glucose G in mg/dL, insulin I in uU/mL.
 """
 from __future__ import annotations
 
@@ -24,23 +23,23 @@ TARGET_HIGH = 140.0
 
 
 # --------------------------------------------------------------------------
-# Entrées : patient et événements de la journée
+# Inputs: patient and daily events
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Patient:
-    """Paramètres physiologiques du jumeau numérique."""
+    """Illustrative physiological parameters of the digital twin."""
 
     weight_kg: float = 70.0
-    g_basal: float = 90.0        # glycémie à jeun (mg/dL)
-    i_basal: float = 8.0         # insuline à jeun (uU/mL)
-    p1: float = 0.02             # efficacité du glucose (1/min)
-    p2: float = 0.025            # vitesse de disparition de l'action de l'insuline (1/min)
-    p3: float = 8e-5             # sensibilité à l'insuline (1/min^2 par uU/mL)
-    n: float = 0.09              # clairance de l'insuline (1/min)
-    gamma: float = 0.008         # réponse du pancréas ((uU/mL)/min par mg/dL)
-    meal_tmax: float = 55.0      # minute du pic d'absorption après le repas
-    meal_bioavail: float = 0.9   # fraction de glucides absorbée
-    vg_dl_per_kg: float = 1.9    # volume de distribution du glucose (dL/kg)
+    g_basal: float = 90.0        # Fasting glucose (mg/dL)
+    i_basal: float = 8.0         # Fasting insulin (uU/mL)
+    p1: float = 0.02             # Glucose effectiveness (1/min)
+    p2: float = 0.025            # Insulin action decay rate (1/min)
+    p3: float = 8e-5             # Insulin sensitivity (1/min^2 per uU/mL)
+    n: float = 0.09              # Insulin clearance (1/min)
+    gamma: float = 0.008         # Pancreatic response ((uU/mL)/min per mg/dL)
+    meal_tmax: float = 55.0      # Time to absorption peak after a meal (min)
+    meal_bioavail: float = 0.9   # Fraction of carbohydrates absorbed
+    vg_dl_per_kg: float = 1.9    # Glucose distribution volume (dL/kg)
 
     @property
     def vg(self) -> float:
@@ -49,7 +48,7 @@ class Patient:
 
 @dataclass(frozen=True)
 class Meal:
-    time_min: float   # minutes depuis minuit
+    time_min: float   # Minutes since midnight
     carbs_g: float
 
 
@@ -57,7 +56,7 @@ class Meal:
 class Walk:
     start_min: float
     duration_min: float
-    intensity: float = 1.0   # 1.0 = marche normale, 2.0 = marche rapide
+    intensity: float = 1.0   # 1.0 = normal walking, 2.0 = brisk walking
 
 
 @dataclass(frozen=True)
@@ -74,32 +73,32 @@ class Scenario:
 
 
 # --------------------------------------------------------------------------
-# Effets externes
+# External effects
 # --------------------------------------------------------------------------
-K_EXERCISE = 0.0075     # captation du glucose par unité d'intensité (1/min)
-TAU_EXERCISE = 45.0     # persistance de l'effet après la marche (min)
-SLEEP_LOSS_SENS = 0.07  # perte relative de sensibilité par heure de sommeil perdue
-CIRCADIAN_AMPLITUDE = 0.25  # la sensibilité à l'insuline est meilleure le matin que le soir
+K_EXERCISE = 0.0075     # Glucose uptake per unit of intensity (1/min)
+TAU_EXERCISE = 45.0     # Persistence of the walking effect (min)
+SLEEP_LOSS_SENS = 0.07  # Relative sensitivity loss per hour of sleep lost
+CIRCADIAN_AMPLITUDE = 0.25  # Insulin sensitivity is higher in the morning than in the evening
 CIRCADIAN_PEAK_H = 9.0
 
 
 def circadian_factor(t_min: float) -> float:
-    """Sensibilité à l'insuline selon l'heure (max le matin, min le soir)."""
+    """Time-of-day insulin sensitivity, highest in the morning and lowest in the evening."""
     phase = 2 * np.pi * (t_min / 60.0 - CIRCADIAN_PEAK_H) / 24.0
     return 1.0 + CIRCADIAN_AMPLITUDE * np.cos(phase)
 
 
 def sleep_sensitivity_factor(sleep_hours: float) -> float:
-    """Facteur multiplicatif sur la sensibilité à l'insuline (1.0 = 8 h ou plus)."""
+    """Multiplier for insulin sensitivity (1.0 = 8 hours of sleep or more)."""
     lost = max(0.0, 8.0 - sleep_hours)
     return max(0.4, 1.0 - SLEEP_LOSS_SENS * lost)
 
 
 def meal_rate(t: float, meal: Meal, patient: Patient) -> float:
-    """Apparition de glucose dans le sang (mg/dL/min) pour un repas.
+    """Glucose appearance in blood (mg/dL/min) for one meal.
 
-    Courbe gamma d'ordre 2 dont l'intégrale vaut carbs * biodisponibilité.
-    """
+The second-order gamma curve integrates to carbohydrates times bioavailability.
+"""
     dt = t - meal.time_min
     if dt <= 0:
         return 0.0
@@ -110,7 +109,7 @@ def meal_rate(t: float, meal: Meal, patient: Patient) -> float:
 
 
 def exercise_level(t: float, walks) -> float:
-    """Niveau d'effet de l'exercice à l'instant t (monte pendant la marche, décroît après)."""
+    """Exercise effect at time t, active during walking and decaying afterward."""
     level = 0.0
     for w in walks:
         end = w.start_min + w.duration_min
@@ -139,7 +138,7 @@ class SimResult:
 
 def simulate(patient: Patient, scenario: Scenario, step_min: float = 5.0,
              start_min: float = 0.0, end_min: float = DAY_MIN) -> SimResult:
-    """Simule la glycémie sur la journée pour un scénario donné."""
+    """Simulate glucose over the day for a given scenario."""
     p3_eff = patient.p3 * sleep_sensitivity_factor(scenario.sleep_hours)
     gb, ib = patient.g_basal, patient.i_basal
     meals, walks = scenario.meals, scenario.walks
@@ -178,14 +177,14 @@ def metrics(res: SimResult) -> dict:
 
 
 PROFILES = {
-    "Sensibilité normale": Patient(p3=1.5e-4, gamma=0.012),
-    "Sensibilité moyenne": Patient(),
-    "Résistance à l'insuline (illustratif)": Patient(p3=3.5e-5, gamma=0.006),
+    "Normal sensitivity": Patient(p3=1.5e-4, gamma=0.012),
+    "Moderate sensitivity": Patient(),
+    "Insulin resistance (illustrative)": Patient(p3=3.5e-5, gamma=0.006),
 }
 
 
 def default_day(dinner_min: float = 20 * 60) -> Scenario:
-    """Journée type : petit-déjeuner, déjeuner, dîner."""
+    """Typical day with breakfast, lunch and dinner."""
     return Scenario(
         meals=(Meal(8 * 60, 50), Meal(13 * 60, 70), Meal(dinner_min, 80)),
         walks=(),

@@ -143,8 +143,8 @@ elif page == "Simulation":
         art, inputs = st.columns([1, 2])
         with art:
             st.markdown("### Nutrition")
-            picture("repas.jpg", "Bol de légumes et de riz vu du dessus",
-                    "Meal example · Exemple de repas. La photo ne représente pas les quantités saisies.")
+            picture("repas.jpg", "Overhead view of a rice and vegetable bowl",
+                    "Meal example · The photo does not represent the quantities entered.")
         with inputs:
             st.caption("Add meals with a 24-hour time and carbohydrate quantity.")
             meals = st.data_editor(pd.DataFrame(
@@ -157,8 +157,8 @@ elif page == "Simulation":
         art, inputs = st.columns([1, 2])
         with art:
             st.markdown("### Physical activity")
-            picture("activite.jpg", "Personnes en train de courir dans un parc",
-                    "Physical activity · Exemple de mouvement. La durée et l’intensité viennent des paramètres.")
+            picture("activite.jpg", "People running in a park",
+                    "Physical activity · Example of movement. Duration and intensity come from the inputs.")
         with inputs:
             st.caption("Add or remove activity sessions.")
             walks = st.data_editor(pd.DataFrame(
@@ -173,8 +173,8 @@ elif page == "Simulation":
         art, inputs = st.columns([1, 2])
         with art:
             st.markdown("### Sleep")
-            picture("sommeil.jpg", "Personne endormie dans un lit",
-                    "Sleep · Durée de sommeil de la nuit précédente.")
+            picture("sommeil.jpg", "Person sleeping in a bed",
+                    "Sleep · Duration of the previous night's sleep.")
         with inputs:
             sleep = st.slider("Previous night's sleep (hours)", 3.0, 10.0, float(sc.sleep_hours), .5)
         submit = st.form_submit_button("Run simulation", type="primary", width="stretch")
@@ -216,7 +216,7 @@ elif page == "AI Interpretation":
     left,right = st.columns([2,1])
     with right:
         workflow()
-        st.caption("Le modèle simule, l’analyse calcule, puis l’assistant explique les résultats.")
+        st.caption("The model simulates, the analysis calculates, and the assistant explains the results.")
     with left:
         st.markdown("### Scientific assistant")
         st.write("The analysis engine measures the curve first. The optional AI service selects relevant verified explanations. Numerical values are inserted locally.")

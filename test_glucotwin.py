@@ -1,4 +1,4 @@
-"""Tests de cohérence du jumeau numérique : python -m pytest -q"""
+"""Digital twin consistency tests. Run with python -m pytest -q."""
 from dataclasses import replace
 
 import numpy as np
@@ -42,13 +42,13 @@ def test_short_sleep_worsens_peak():
 
 def test_insulin_resistance_worse_than_normal():
     day = m.default_day()
-    normal = m.metrics(m.simulate(m.PROFILES["Sensibilité normale"], day))
+    normal = m.metrics(m.simulate(m.PROFILES["Normal sensitivity"], day))
     resistant = m.metrics(m.simulate(list(m.PROFILES.values())[2], day))
     assert resistant["peak"] > normal["peak"]
 
 
 def test_glucose_never_negative_or_absurd():
-    res = m.simulate(m.PROFILES["Sensibilité normale"], m.default_day().with_walks([m.Walk(0, 600, 2.0)]))
+    res = m.simulate(m.PROFILES["Normal sensitivity"], m.default_day().with_walks([m.Walk(0, 600, 2.0)]))
     assert res.glucose.min() > 50 and res.glucose.max() < 400
 
 
@@ -58,7 +58,7 @@ def test_calibration_recovers_curve():
     t, g = make_synthetic_cgm(true, day, noise_sd=4.0, seed=1)
     out = fit_patient(t, g, day, m.Patient())
     assert out.rmse_after < out.rmse_before
-    assert out.rmse_after < 6.0          # proche du bruit du capteur (4 mg/dL)
+    assert out.rmse_after < 6.0          # Close to the sensor noise (4 mg/dL)
 
 
 def test_optimizer_improves_on_baseline():

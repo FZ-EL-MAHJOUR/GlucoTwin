@@ -50,7 +50,7 @@ def local_topics(question):
     q = question.lower()
     if any(w in q for w in ("meal", "food", "carb", "repas", "glucid")):
         return ["meals", "peaks", "limits"]
-    if any(w in q for w in ("activity", "walk", "exercise", "marche", "activité")):
+    if any(w in q for w in ("activity", "walk", "exercise", "walk", "activité")):
         return ["activity", "limits"]
     if any(w in q for w in ("peak", "maximum", "pic", "high")):
         return ["peaks", "overview", "limits"]

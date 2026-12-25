@@ -10,6 +10,6 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 exit /b 0
 :failed
-echo Le lancement a echoue. Verifiez Python 3.12 et la connexion Internet.
+echo Launch failed. Check Python 3.12 and your Internet connection.
 pause
 exit /b 1

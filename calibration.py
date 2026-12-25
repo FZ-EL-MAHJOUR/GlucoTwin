@@ -1,13 +1,11 @@
-"""Calibration : le jumeau apprend les paramètres d'une personne à partir de données.
+"""Calibrate the twin using synthetic data.
 
-On génère des mesures de glycémie SYNTHÉTIQUES (capteur continu simulé, avec du
-bruit) pour un patient « caché », puis on retrouve ses paramètres en minimisant
-l'erreur entre le modèle et les mesures (moindres carrés non linéaires).
+Generate noisy synthetic continuous glucose observations for a hidden patient,
+then estimate parameters by minimizing the model error with nonlinear least squares.
 
-Remarque d'honnêteté : sur une seule journée, la sensibilité à l'insuline (p3)
-et la réponse du pancréas (gamma) sont partiellement interchangeables. On ajuste
-donc p3, p1 et la vitesse d'absorption, et on juge la qualité sur la COURBE
-reconstruite (RMSE), pas seulement sur les paramètres.
+Over one day, insulin sensitivity (p3) and pancreatic response (gamma) can
+partly compensate for each other. Fit p3, p1 and absorption timing, and assess
+the reconstructed curve with RMSE as well as the parameters.
 """
 from __future__ import annotations
 
@@ -31,7 +29,7 @@ class CalibrationResult:
 
 def make_synthetic_cgm(true_patient: Patient, scenario: Scenario,
                        noise_sd: float = 4.0, sample_min: float = 5.0, seed: int = 0):
-    """Mesures simulées d'un capteur de glycémie continu (temps, valeurs bruitées)."""
+    """Simulated continuous glucose sensor observations (time and noisy values)."""
     res = simulate(true_patient, scenario, step_min=sample_min)
     rng = np.random.default_rng(seed)
     return res.t, res.glucose + rng.normal(0.0, noise_sd, size=res.glucose.shape)
